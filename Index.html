@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0f172a" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="مدير السيارة" />
+<title>مدير السيارة الذكي</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+* { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background-color: #f1f5f9; color: #0f172a; padding-bottom: 85px; user-select: none; }
+input, select, textarea { user-select: auto; }
+.tab-active { color: #2563eb; font-weight: 800; }
+.tab-active svg { stroke: #2563eb; transform: translateY(-2px); }
+.card-shadow { box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06); }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="bg-slate-900 text-white pt-5 pb-14 px-4 rounded-b-3xl shadow-lg relative">
+<div class="max-w-lg mx-auto flex justify-between items-center">
+<div>
+<h1 class="text-xl font-extrabold tracking-tight flex items-center gap-2">
+<span>🚘</span> مدير السيارة الذكي
+</h1>
+<p class="text-slate-400 text-xs mt-0.5">متابعة الميزانية اليومية وتنبيهات الصيانة</p>
+</div>
+<div class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-left">
+<span class="block text-[10px] text-slate-400">العداد الحالي</span>
+<span id="headerOdometer" class="font-bold text-sm text-emerald-400" dir="ltr">0 km</span>
+</div>
+</div>
+</header>
+
+<!-- Main Container -->
+<main class="max-w-lg mx-auto px-4 -mt-9 space-y-4">
+
+<!-- ================= TAB 1: DASHBOARD ================= -->
+<section id="tab-dashboard" class="space-y-4">
+
+<!-- Monthly Balance Summary Card -->
+<div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+<div class="flex justify-between items-center mb-3">
+<span class="text-xs font-bold text-slate-500">ملخص الشهر الحالي (<span id="currentMonthLabel"></span>)</span>
+<span id="monthlyStatusBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">فائض</span>
+</div>
+
+<div class="grid grid-cols-3 gap-2 text-center divide-x divide-x-reverse divide-slate-100">
+<div>
+<p class="text-[11px] text-slate-400">المخصص (الإيداعات)</p>
+<p id="dashMonthIncome" class="text-base font-extrabold text-slate-800 mt-0.5">0</p>
+</div>
+<div>
+<p class="text-[11px] text-slate-400">المصروف الفعلي</p>
+<p id="dashMonthExpense" class="text-base font-extrabold text-rose-600 mt-0.5">0</p>
+</div>
+<div>
+<p class="text-[11px] text-slate-400">المتبقي / الصافي</p>
+<p id="dashMonthNet" class="text-base font-extrabold text-emerald-600 mt-0.5">0</p>
+</div>
+</div>
+</div>
+
+<!-- Variable Daily Allowance Input -->
+<div class="bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-2xl p-4 shadow-md">
+<h2 class="text-sm font-bold mb-2 flex items-center gap-1.5">
+<span>💰</span> إضافة مصروف / مخصص للسيارة اليوم
+</h2>
+<div class="flex gap-2">
+<input type="number" id="quickIncomeAmount" placeholder="المبلغ (مثلاً 150)" inputmode="decimal"
+class="w-full bg-white/95 text-slate-900 placeholder-slate-400 font-bold rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />
+<button onclick="addQuickIncome()"
+class="bg-amber-400 hover:bg-amber-300 active:scale-95 transition text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-sm shrink-0 shadow">
++ إضافة
+</button>
+</div>
+<!-- Quick Chips -->
+<div class="flex gap-1.5 mt-2.5 overflow-x-auto pb-1">
+<button onclick="fillQuickIncome(50)" class="bg-white/15 hover:bg-white/25 text-xs font-semibold px-2.5 py-1 rounded-lg">+50</button>
+<button onclick="fillQuickIncome(100)" class="bg-white/15 hover:bg-white/25 text-xs font-semibold px-2.5 py-1 rounded-lg">+100</button>
+<button onclick="fillQuickIncome(200)" class="bg-white/15 hover:bg-white/25 text-xs font-semibold px-2.5 py-1 rounded-lg">+200</button>
+<button onclick="fillQuickIncome(500)" class="bg-white/15 hover:bg-white/25 text-xs font-semibold px-2.5 py-1 rounded-lg">+500</button>
+<input type="text" id="quickIncomeNote" placeholder="ملاحظة اختيارية..."
+class="bg-white/10 text-white placeholder-blue-200 text-xs rounded-lg px-2.5 py-1 flex-1 min-w-[110px] focus:outline-none" />
+</div>
+</div>
+
+<!-- Oil Alerts Section -->
+<div class="space-y-2.5">
+<h3 class="text-xs font-extrabold text-slate-500 px-1">تنبيهات الزيوت والفلاتر</h3>
+
+<!-- Engine Oil Card -->
+<div id="engineOilCard" class="bg-white rounded-2xl p-3.5 card-shadow border-r-4 border-emerald-500">
+<div class="flex justify-between items-start">
+<div>
+<span class="text-xs font-extrabold text-slate-800 flex items-center gap-1">
+🛢️ زيت المحرك والفلتر
+</span>
+<p id="engineOilSub" class="text-[11px] text-slate-500 mt-0.5">لم يتم تسجيل تغيير بعد</p>
+</div>
+<span id="engineOilBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">-- كم</span>
+</div>
+<div class="w-full bg-slate-100 h-2 rounded-full mt-2.5 overflow-hidden">
+<div id="engineOilBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+</div>
+</div>
+
+<!-- Gearbox Oil Card -->
+<div id="gearboxOilCard" class="bg-white rounded-2xl p-3.5 card-shadow border-r-4 border-emerald-500">
+<div class="flex justify-between items-start">
+<div>
+<span class="text-xs font-extrabold text-slate-800 flex items-center gap-1">
+⚙️ زيت الجيربوكس الأوتوماتيك والفلتر
+</span>
+<p id="gearboxOilSub" class="text-[11px] text-slate-500 mt-0.5">لم يتم تسجيل تغيير بعد</p>
+</div>
+<span id="gearboxOilBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">-- كم</span>
+</div>
+<div class="w-full bg-slate-100 h-2 rounded-full mt-2.5 overflow-hidden">
+<div id="gearboxOilBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+</div>
+</div>
+</div>
+
+<!-- Add New Expense Form -->
+<div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+<h2 class="text-sm font-extrabold text-slate-800 mb-3 flex items-center gap-1.5">
+<span>🧾</span> تسجيل مصروف جديد
+</h2>
+
+<form id="expenseForm" onsubmit="handleExpenseSubmit(event)" class="space-y-3">
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-[11px] font-bold text-slate-500 mb-1">البند</label>
+<select id="expCategory" onchange="toggleOdometerField()"
+class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500">
+<option value="fuel">⛽ بنزين</option>
+<option value="engine_oil">🛢️ تغيير زيت محرك وفلتر</option>
+<option value="gearbox_oil">⚙️ تغيير زيت جيربوكس وفلتر</option>
+<option value="maintenance">🔧 صيانة وقطع غيار</option>
+<option value="parking">🅿️ إيجار الساحة / الجراج</option>
+<option value="wash">🧽 غسيل ونظافة يومية</option>
+<option value="other">📋 مصاريف أخرى</option>
+</select>
+</div>
+
+<div>
+<label class="block text-[11px] font-bold text-slate-500 mb-1">المبلغ المدفوع</label>
+<input type="number" id="expAmount" required placeholder="0.00" inputmode="decimal"
+class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500" />
+</div>
+</div>
+
+<!-- Odometer Field (Shown for Fuel & Maintenance) -->
+<div id="odometerBox" class="bg-amber-50/80 border border-amber-200 rounded-xl p-2.5">
+<label class="block text-[11px] font-bold text-amber-900 mb-1">
+قراءة عداد الكيلومترات الحالية (كم) <span class="text-rose-600">*</span>
+</label>
+<input type="number" id="expOdometer" placeholder="أدخل قراءة العداد الحالية" inputmode="numeric"
+class="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
+<p id="lastOdoHint" class="text-[10px] text-amber-700 mt-1">آخر قراءة مسجلة: 0 كم</p>
+</div>
+
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-[11px] font-bold text-slate-500 mb-1">التاريخ</label>
+<input type="date" id="expDate" required
+class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none" />
+</div>
+<div>
+<label class="block text-[11px] font-bold text-slate-500 mb-1">ملاحظات (اختياري)</label>
+<input type="text" id="expNote" placeholder="نوع الزيت، القطعة..."
+class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none" />
+</div>
+</div>
+
+<button type="submit"
+class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] transition text-white font-bold py-3 rounded-xl text-sm shadow">
+حفظ المصروف
+</button>
+</form>
+</div>
+</section>
+
+<!-- ================= TAB 2: HISTORY ================= -->
+<section id="tab-history" class="hidden space-y-3">
+<div class="bg-white rounded-2xl p-3 card-shadow border border-slate-100">
+<div class="flex gap-1.5 overflow-x-auto pb-1 text-xs font-bold">
+<button onclick="setHistoryFilter('all')" id="flt-all" class="flt-btn bg-slate-900 text-white px-3 py-1.5 rounded-lg shrink-0">الكل</button>
+<button onclick="setHistoryFilter('income')" id="flt-income" class="flt-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg shrink-0">💰 الإيداعات</button>
+<button onclick="setHistoryFilter('expense')" id="flt-expense" class="flt-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg shrink-0">🧾 المصاريف</button>
+<button onclick="setHistoryFilter('maintenance')" id="flt-maintenance" class="flt-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg shrink-0">🔧 الصيانة والزيوت</button>
+</div>
+</div>
+
+<div id="historyList" class="space-y-2.5"></div>
+</section>
+
+<!-- ================= TAB 3: REPORTS ================= -->
+<section id="tab-reports" class="hidden space-y-4">
+<!-- Yearly Summary -->
+<div class="bg-slate-900 text-white rounded-2xl p-4 shadow-md">
+<div class="flex justify-between items-center mb-3">
+<h2 class="text-sm font-extrabold">📊 كشف الحساب السنوي</h2>
+<select id="reportYearSelect" onchange="renderReports()"
+class="bg-slate-800 border border-slate-700 text-xs font-bold rounded-lg px-2.5 py-1 text-white focus:outline-none">
+</select>
+</div>
+
+<div class="grid grid-cols-3 gap-2 text-center bg-slate-800/70 p-3 rounded-xl">
+<div>
+<span class="block text-[10px] text-slate-400">إجمالي المخصصات</span>
+<span id="yearIncomeTotal" class="text-sm font-extrabold text-blue-400">0</span>
+</div>
+<div>
+<span class="block text-[10px] text-slate-400">إجمالي المصاريف</span>
+<span id="yearExpenseTotal" class="text-sm font-extrabold text-rose-400">0</span>
+</div>
+<div>
+<span class="block text-[10px] text-slate-400">الصافي السنوي</span>
+<span id="yearNetTotal" class="text-sm font-extrabold text-emerald-400">0</span>
+</div>
+</div>
+</div>
+
+<!-- Category Breakdown -->
+<div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+<h3 class="text-xs font-extrabold text-slate-700 mb-3">توزيع مصاريف السنة حسب البند</h3>
+<div id="categoryBreakdown" class="space-y-2.5 text-xs"></div>
+</div>
+
+<!-- Monthly Breakdown Table -->
+<div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+<h3 class="text-xs font-extrabold text-slate-700 mb-3">تفاصيل الشهور (المتبقي / العجز الشهري)</h3>
+<div id="monthlyBreakdownList" class="divide-y divide-slate-100 text-xs"></div>
+</div>
+</section>
+
+<!-- ================= TAB 4: SETTINGS ================= -->
+<section id="tab-settings" class="hidden space-y-4">
+<div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 space-y-3">
+<h2 class="text-sm font-extrabold text-slate-800">⚙️ إعدادات الصيانة والعداد</h2>
+
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">قراءة العداد الحالية للسيارة (كم)</label>
+<input type="number" id="setCurrentOdo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+</div>
+
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">مسافة تغيير زيت المحرك (كم)</label>
+<input type="number" id="setEngineInterval" value="5000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">آخر عداد تغير عنده زيت المحرك</label>
+<input type="number" id="setLastEngineOdo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+</div>
+</div>
+
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">مسافة تغيير زيت الجيربوكس (كم)</label>
+<input type="number" id="setGearboxInterval" value="40000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">آخر عداد تغير عنده الجيربوكس</label>
+<input type="number" id="setLastGearboxOdo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+</div>
+</div>
+
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">العملة</label>
+<input type="text" id="setCurrency" value="ج.م" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+</div>
+
+<button onclick="saveSettings()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs shadow">
+حفظ الإعدادات
+</button>
+</div>
+
+<!-- Backup & Restore -->
+<div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100 space-y-2.5">
+<h2 class="text-sm font-extrabold text-slate-800">💾 النسخ الاحتياطي للبيانات</h2>
+<p class="text-[11px] text-slate-500">احفظ نسخة من بياناتك على هاتفك لضمان عدم ضياعها عند تغيير الهاتف أو مسح بيانات المتصفح.</p>
+<div class="grid grid-cols-2 gap-2.5 pt-1">
+<button onclick="exportBackup()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs">
+⬇️ تصدير نسخة
+</button>
+<label class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs text-center cursor-pointer">
+⬆️ استعادة نسخة
+<input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+</label>
+</div>
+</div>
+</section>
+
+</main>
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 px-2 py-2 z-40">
+<div class="max-w-lg mx-auto grid grid-cols-4 text-center">
+<button onclick="switchTab('dashboard')" id="nav-dashboard" class="tab-active flex flex-col items-center gap-1 text-[11px] text-slate-500">
+<svg class="w-5 h-5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+<span>الرئيسية</span>
+</button>
+<button onclick="switchTab('history')" id="nav-history" class="flex flex-col items-center gap-1 text-[11px] text-slate-500">
+<svg class="w-5 h-5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+<span>السجل</span>
+</button>
+<button onclick="switchTab('reports')" id="nav-reports" class="flex flex-col items-center gap-1 text-[11px] text-slate-500">
+<svg class="w-5 h-5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+<span>التقارير</span>
+</button>
+<button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 text-[11px] text-slate-500">
+<svg class="w-5 h-5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+<span>الإعدادات</span>
+</button>
+</div>
+</nav>
+
+<script>
+// Inject Dynamic PWA Manifest & Service Worker for Standalone Fullscreen & Offline Support
+(function setupPWA() {
+const iconSvg = <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"&gt;&lt;rect width="512" height="512" rx="110" fill="#0f172a"/&gt;&lt;text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="260"&gt;🚘&lt;/text&gt;&lt;/svg>;
+const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
+
+const manifest = {
+name: "مدير السيارة الذكي",
+short_name: "مدير السيارة",
+start_url: "./",
+display: "standalone",
+background_color: "#f1f5f9",
+theme_color: "#0f172a",
+dir: "rtl",
+lang: "ar",
+icons: [
+{ src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+ ]
+};
+
+const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+const manifestLink = document.createElement('link');
+manifestLink.rel = 'manifest';
+manifestLink.href = URL.createObjectURL(manifestBlob);
+document.head.appendChild(manifestLink);
+
+const appleIcon = document.createElement('link');
+appleIcon.rel = 'apple-touch-icon';
+appleIcon.href = iconUrl;
+document.head.appendChild(appleIcon);
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+const swCode = const CACHE_NAME = 'car-manager-v1'; self.addEventListener('install', e =&gt; { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then(c =&gt; c.addAll(['./']))); }); self.addEventListener('activate', e =&gt; e.waitUntil(clients.claim())); self.addEventListener('fetch', e =&gt; { e.respondWith( fetch(e.request).then(res =&gt; { const clone = res.clone(); caches.open(CACHE_NAME).then(c =&gt; c.put(e.request, clone)); return res; }).catch(() =&gt; caches.match(e.request)) ); });;
+const swBlob = new Blob([swCode], { type: 'application/javascript' });
+navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+}
+})();
+
+// App State
+const STORAGE_KEY = 'smart_car_manager_data_v1';
+const CATEGORY_META = {
+fuel: { label: 'بنزين', icon: '⛽', needsOdo: true },
+engine_oil: { label: 'تغيير زيت محرك وفلتر', icon: '🛢️', needsOdo: true },
+gearbox_oil: { label: 'تغيير زيت جيربوكس وفلتر', icon: '⚙️', needsOdo: true },
+maintenance: { label: 'صيانة وقطع غيار', icon: '🔧', needsOdo: true },
+parking: { label: 'إيجار الساحة / الجراج', icon: '🅿️', needsOdo: false },
+wash: { label: 'غسيل ونظافة يومية', icon: '🧽', needsOdo: false },
+other: { label: 'مصاريف أخرى', icon: '📋', needsOdo: false }
+};
+
+const ARABIC_MONTHS = [
+'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+ ];
+
+let appData = {
+settings: {
+currentOdo: 0,
+engineInterval: 5000,
+lastEngineOdo: 0,
+gearboxInterval: 40000,
+lastGearboxOdo: 0,
+currency: 'ج.م'
+},
+transactions: []
+};
+
+let historyFilter = 'all';
+
+function loadData() {
+const saved = localStorage.getItem(STORAGE_KEY);
+if (saved) {
+try {
+const parsed = JSON.parse(saved);
+appData = { ...appData, ...parsed, settings: { ...appData.settings, ...(parsed.settings || {}) } };
+} catch (e) {}
+}
+}
+
+function saveData() {
+localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+refreshUI();
+}
+
+function showToast(msg) {
+const t = document.getElementById('toast');
+t.textContent = msg;
+t.classList.remove('opacity-0');
+setTimeout(() => t.classList.add('opacity-0'), 2600);
+}
+
+function formatMoney(num) {
+return ${Number(num || 0).toLocaleString('en-US')} ${appData.settings.currency};
+}
+
+function todayISO() {
+const d = new Date();
+return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+}
+
+// Navigation
+function switchTab(tab) {
+['dashboard', 'history', 'reports', 'settings'].forEach(t => {
+document.getElementById(tab-${t}).classList.add('hidden'); document.getElementById(nav-${t}).classList.remove('tab-active');
+});
+document.getElementById(tab-${tab}).classList.remove('hidden'); document.getElementById(nav-${tab}).classList.add('tab-active');
+
+if (tab === 'history') renderHistory();
+if (tab === 'reports') renderReports();
+if (tab === 'settings') loadSettingsForm();
+}
+
+// Quick Income Actions
+function fillQuickIncome(val) {
+const inp = document.getElementById('quickIncomeAmount');
+inp.value = (Number(inp.value) || 0) + val;
+}
+
+function addQuickIncome() {
+const amtInp = document.getElementById('quickIncomeAmount');
+const noteInp = document.getElementById('quickIncomeNote');
+const amount = parseFloat(amtInp.value);
+
+if (!amount || amount <= 0) {
+showToast('أدخل مبلغاً صحيحاً أولاً');
+return;
+}
+
+appData.transactions.unshift({
+id: Date.now().toString(),
+type: 'income',
+category: 'allowance',
+amount: amount,
+date: todayISO(),
+note: noteInp.value.trim() || 'مخصص يومي للسيارة'
+});
+
+amtInp.value = '';
+noteInp.value = '';
+saveData();
+showToast('تمت إضافة المبلغ لميزانية السيارة');
+}
+
+// Expense Form Logic
+function toggleOdometerField() {
+const cat = document.getElementById('expCategory').value;
+const box = document.getElementById('odometerBox');
+const inp = document.getElementById('expOdometer');
+if (CATEGORY_META[cat].needsOdo) {
+box.classList.remove('hidden');
+inp.required = true;
+} else {
+box.classList.add('hidden');
+inp.required = false;
+}
+}
+
+function handleExpenseSubmit(e) {
+e.preventDefault();
+const category = document.getElementById('expCategory').value;
+const amount = parseFloat(document.getElementById('expAmount').value);
+const date = document.getElementById('expDate').value;
+const note = document.getElementById('expNote').value.trim();
+const odoVal = parseInt(document.getElementById('expOdometer').value, 10);
+
+if (!amount || amount <= 0) {
+showToast('أدخل مبلغاً صحيحاً');
+return;
+}
+
+if (CATEGORY_META[category].needsOdo) {
+if (!odoVal || odoVal < appData.settings.currentOdo) {
+showToast(العداد يجب أن يكون أكبر من أو يساوي ${appData.settings.currentOdo} كم`);
+return;
+}
+appData.settings.currentOdo = odoVal;
+if (category === 'engine_oil') appData.settings.lastEngineOdo = odoVal;
+if (category === 'gearbox_oil') appData.settings.lastGearboxOdo = odoVal;
+}
+
+appData.transactions.unshift({
+id: Date.now().toString(),
+type: 'expense',
+category,
+amount,
+odometer: CATEGORY_META[category].needsOdo ? odoVal : null,
+date,
+note
+});
+
+document.getElementById('expAmount').value = '';
+document.getElementById('expNote').value = '';
+document.getElementById('expOdometer').value = '';
+saveData();
+showToast('تم حفظ المصروف وتحديث البيانات');
+}
+
+// Oil Alert Renderer
+function updateOilCard(type, lastOdo, interval, warnThreshold) {
+const card = document.getElementById(${type}OilCard`); const sub = document.getElementById(`$`{type}OilSub`); const badge = document.getElementById(${type}OilBadge); const bar = document.getElementById(${type}OilBar);
+
+const cur = appData.settings.currentOdo;
+if (!lastOdo && cur === 0) {
+sub.textContent = 'سجل أول تغيير زيت أو اضبط العداد من الإعدادات';
+badge.textContent = '-- كم';
+bar.style.width = '0%';
+return;
+}
+
+const nextDue = lastOdo + interval;
+const remaining = nextDue - cur;
+const used = Math.max(0, cur - lastOdo);
+const pct = Math.min(100, Math.round((used / interval) * 100));
+
+bar.style.width = ``${pct}%`;
+card.classList.remove('border-emerald-500', 'border-amber-500', 'border-rose-500');
+badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md';
+bar.className = 'h-full rounded-full transition-all duration-500';
+
+if (remaining <= 0) {
+card.classList.add('border-rose-500');
+badge.classList.add('bg-rose-100', 'text-rose-700');
+bar.classList.add('bg-rose-500');
+badge.textContent = تجاوزت بـ ${Math.abs(remaining).toLocaleString()} كم; sub.textContent =مطلوب التغيير فوراً (كان مستحقاً عند ${nextDue.toLocaleString()} كم);
+} else if (remaining <= warnThreshold) {
+card.classList.add('border-amber-500');
+badge.classList.add('bg-amber-100', 'text-amber-800');
+bar.classList.add('bg-amber-500');
+badge.textContent = متبقي ${remaining.toLocaleString()} كم; sub.textContent =اقترب الموعد — التغيير القادم عند ${nextDue.toLocaleString()} كم;
+} else {
+card.classList.add('border-emerald-500');
+badge.classList.add('bg-emerald-50', 'text-emerald-700');
+bar.classList.add('bg-emerald-500');
+badge.textContent = متبقي ${remaining.toLocaleString()} كم; sub.textContent =آخر تغيير: ${lastOdo.toLocaleString()} كم | القادم: ${nextDue.toLocaleString()} كم`;
+}
+}
+
+// Dashboard Refresh
+function refreshUI() {
+const now = new Date();
+const curYM = ${now.getFullYear()}-$`{String(now.getMonth() + 1).padStart(2, '0')}`; document.getElementById('currentMonthLabel').textContent =${ARABIC_MONTHS[now.getMonth()]} {appData.settings.currentOdo.toLocaleString()} km; document.getElementById('lastOdoHint').textContent =آخر قراءة مسجلة: ${appData.settings.currentOdo.toLocaleString()} كم;
+
+let mInc = 0, mExp = 0;
+appData.transactions.forEach(t => {
+if (t.date.startsWith(curYM)) {
+if (t.type === 'income') mInc += t.amount;
+else mExp += t.amount;
+}
+});
+
+const net = mInc - mExp;
+document.getElementById('dashMonthIncome').textContent = formatMoney(mInc);
+document.getElementById('dashMonthExpense').textContent = formatMoney(mExp);
+
+const netEl = document.getElementById('dashMonthNet');
+const badgeEl = document.getElementById('monthlyStatusBadge');
+netEl.textContent = formatMoney(Math.abs(net));
+
+if (net >= 0) {
+netEl.className = 'text-base font-extrabold text-emerald-600 mt-0.5';
+badgeEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+badgeEl.textContent = 'فائض متبقي';
+} else {
+netEl.className = 'text-base font-extrabold text-rose-600 mt-0.5';
+badgeEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+badgeEl.textContent = 'عجز في الميزانية';
+}
+
+updateOilCard('engine', appData.settings.lastEngineOdo, appData.settings.engineInterval, 500);
+updateOilCard('gearbox', appData.settings.lastGearboxOdo, appData.settings.gearboxInterval, 2000);
+}
+
+// History Tab
+function setHistoryFilter(flt) {
+historyFilter = flt;
+document.querySelectorAll('.flt-btn').forEach(b => {
+b.className = 'flt-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg shrink-0';
+});
+document.getElementById(flt-${flt}`).className = 'flt-btn bg-slate-900 text-white px-3 py-1.5 rounded-lg shrink-0';
+renderHistory();
+}
+
+function deleteTransaction(id) {
+if (!confirm('هل تريد حذف هذه العملية؟')) return;
+appData.transactions = appData.transactions.filter(t => t.id !== id);
+saveData();
+renderHistory();
+showToast('تم حذف العملية');
+}
+
+function renderHistory() {
+const container = document.getElementById('historyList');
+const filtered = appData.transactions.filter(t => {
+if (historyFilter === 'all') return true;
+if (historyFilter === 'income') return t.type === 'income';
+if (historyFilter === 'expense') return t.type === 'expense';
+if (historyFilter === 'maintenance') return ['maintenance', 'engine_oil', 'gearbox_oil'].includes(t.category);
+return true;
+});
+
+if (!filtered.length) {
+container.innerHTML = <div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400"&gt;لا توجد عمليات مسجلة في هذا القسم بعد.&lt;/div>;
+return;
+}
+
+container.innerHTML = filtered.map(t => {
+const isInc = t.type === 'income';
+const meta = isInc ? { label: 'إيداع مخصص للسيارة', icon: '💰' } : CATEGORY_META[t.category];
+return &lt;div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 flex justify-between items-center"&gt; &lt;div class="flex items-start gap-2.5"&gt; &lt;div class="w-9 h-9 rounded-xl ${isInc ? 'bg-emerald-50' : 'bg-slate-100'} flex items-center justify-center text-base shrink-0">
+${meta.icon} &lt;/div&gt; &lt;div&gt; &lt;h4 class="text-xs font-extrabold text-slate-800"&gt;${meta.label}</h4>
+<p class="text-[11px] text-slate-500 mt-0.5">${t.note || 'بدون ملاحظات'}&lt;/p&gt; &lt;div class="flex items-center gap-2 mt-1 text-[10px] text-slate-400"&gt; &lt;span&gt;📅 ${t.date}</span>
+${t.odometer ?<span class="text-amber-700 font-bold">⏱️ latex
+{t.odometer.toLocaleString()} كم&lt;/span>` : ''} &lt;/div&gt; &lt;/div&gt; &lt;/div&gt; &lt;div class="text-left"&gt; &lt;span class="block text-xs font-extrabold 
+
+{isInc ? 'text-emerald-600' : 'text-rose-600'}">
+{formatMoney(t.amount)}
+</span>
+<button onclick="deleteTransaction('${t.id}')" class="text-[10px] text-slate-400 hover:text-rose-600 mt-1"&gt;حذف&lt;/button&gt; &lt;/div&gt; &lt;/div&gt;;
+}).join('');
+}
+
+// Reports Tab
+function populateYears() {
+const sel = document.getElementById('reportYearSelect');
+const years = new Set([new Date().getFullYear()]);
+appData.transactions.forEach(t => years.add(parseInt(t.date.split('-')[0], 10)));
+sel.innerHTML = Array.from(years).sort((a, b) => b - a).map(y => <option value="${y}">${y}&lt;/option>).join('');
+}
+
+function renderReports() {
+const year = document.getElementById('reportYearSelect').value || String(new Date().getFullYear());
+let yInc = 0, yExp = 0;
+const catTotals = {};
+const monthly = Array.from({ length: 12 }, () => ({ inc: 0, exp: 0 }));
+
+appData.transactions.forEach(t => {
+if (!t.date.startsWith(year)) return;
+const mIdx = parseInt(t.date.split('-')[1], 10) - 1;
+if (t.type === 'income') {
+yInc += t.amount;
+monthly[mIdx].inc += t.amount;
+} else {
+yExp += t.amount;
+monthly[mIdx].exp += t.amount;
+catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+}
+});
+
+const yNet = yInc - yExp;
+document.getElementById('yearIncomeTotal').textContent = formatMoney(yInc);
+document.getElementById('yearExpenseTotal').textContent = formatMoney(yExp);
+const yNetEl = document.getElementById('yearNetTotal');
+yNetEl.textContent = ``${yNet >= 0 ? '+' : '-'}{yNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+// Category breakdown
+const catBox = document.getElementById('categoryBreakdown');
+const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+if (!entries.length) {
+catBox.innerHTML = <p class="text-slate-400 text-center py-2"&gt;لا توجد مصاريف مسجلة في هذه السنة.&lt;/p>;
+} else {
+catBox.innerHTML = entries.map(([cat, val]) => {
+const pct = Math.round((val / yExp) * 100);
+return &lt;div&gt; &lt;div class="flex justify-between font-bold text-slate-700 mb-1"&gt; &lt;span&gt;${CATEGORY_META[cat].icon} ${CATEGORY_META[cat].label}&lt;/span&gt; &lt;span&gt;${formatMoney(val)} (${pct}%)&lt;/span&gt; &lt;/div&gt; &lt;div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden"&gt; &lt;div class="bg-blue-600 h-full rounded-full" style="width: ${pct}%"></div>
+</div>
+</div>
+`;
+}).join('');
+}
+
+// Monthly breakdown
+const mBox = document.getElementById('monthlyBreakdownList');
+mBox.innerHTML = monthly.map((m, idx) => {
+const net = m.inc - m.exp;
+const hasActivity = m.inc > 0 || m.exp > 0;
+return &lt;div class="py-2.5 flex justify-between items-center${hasActivity ? '' : 'opacity-45'}">
+<div>
+<span class="font-extrabold text-slate-800">{m.inc.toLocaleString()} | مصروف: {net > 0 ? 'text-emerald-600' : net < 0 ? 'text-rose-600' : 'text-slate-400'}">
+latex
+{net &gt; 0 ? `فائض +
+
+{formatMoney(net)}: net &lt; 0 ?عجز -${formatMoney(Math.abs(net))} : 'متوازن (0)'}
+</span>
+</div>
+`;
+}).join('');
+}
+
+// Settings & Backup
+function loadSettingsForm() {
+document.getElementById('setCurrentOdo').value = appData.settings.currentOdo;
+document.getElementById('setEngineInterval').value = appData.settings.engineInterval;
+document.getElementById('setLastEngineOdo').value = appData.settings.lastEngineOdo;
+document.getElementById('setGearboxInterval').value = appData.settings.gearboxInterval;
+document.getElementById('setLastGearboxOdo').value = appData.settings.lastGearboxOdo;
+document.getElementById('setCurrency').value = appData.settings.currency;
+}
+
+function saveSettings() {
+appData.settings.currentOdo = parseInt(document.getElementById('setCurrentOdo').value, 10) || 0;
+appData.settings.engineInterval = parseInt(document.getElementById('setEngineInterval').value, 10) || 5000;
+appData.settings.lastEngineOdo = parseInt(document.getElementById('setLastEngineOdo').value, 10) || 0;
+appData.settings.gearboxInterval = parseInt(document.getElementById('setGearboxInterval').value, 10) || 40000;
+appData.settings.lastGearboxOdo = parseInt(document.getElementById('setLastGearboxOdo').value, 10) || 0;
+appData.settings.currency = document.getElementById('setCurrency').value.trim() || 'ج.م';
+saveData();
+showToast('تم حفظ الإعدادات بنجاح');
+}
+
+function exportBackup() {
+const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = car-manager-backup-${todayISO()}.json`;
+a.click();
+showToast('تم تنزيل ملف النسخة الاحتياطية');
+}
+
+function importBackup(event) {
+const file = event.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = function(e) {
+try {
+const imported = JSON.parse(e.target.result);
+if (imported && imported.settings && Array.isArray(imported.transactions)) {
+appData = imported;
+saveData();
+populateYears();
+showToast('تمت استعادة البيانات بنجاح');
+} else {
+showToast('ملف النسخة الاحتياطية غير صالح');
+}
+} catch (err) {
+showToast('حدث خطأ أثناء قراءة الملف');
+}
+};
+reader.readAsText(file);
+}
+
+// Init
+loadData();
+document.getElementById('expDate').value = todayISO();
+populateYears();
+refreshUI();
+</script>
+</body>
+</html>
